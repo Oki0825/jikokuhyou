@@ -1,0 +1,349 @@
+
+<html>
+<head>
+<meta charset="UTF-8">
+<title>鹿児島本線 福工大前駅</title>
+<style>
+body {
+    background: #000;
+
+
+このプログラムの手直しと、簡略化して
+
+
+
+    color: #fff;
+    font-family: 'MS Gothic','Courier New',monospace;
+    font-size: 40px;
+    margin: 0;
+    padding: 20px;
+    height: 100vh;
+    overflow: hidden;
+}
+.time-header {
+    font-size: 80px;
+    font-weight: bold;
+    color: #fff;
+    text-align: right;
+    padding: 20px 0 5px 0;
+}
+.station-header {
+    font-size: 45px;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 10px;
+}
+.section {
+    margin-bottom: 40px;
+}
+.section-title {
+    font-size: 50px;
+    padding: 10px;
+    text-align: center;
+    font-weight: bold;
+}
+.section-hakata {
+    background: #111;
+    color: white;
+}
+.section-kokura {
+    background: #111;
+    color: white;
+}
+.train {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 18px;
+    margin: 8px 0;
+    border-radius: 4px;
+    background: #111;
+    border-left: 6px solid #555;
+}
+.train.local { border-left-color: #00cc00; }
+.train.rapid { border-left-color: #00bfff; }
+.train.section-rapid { border-left-color: #ffa500; }
+
+.train-type { font-weight: bold; min-width: 60px;}
+.time { font-weight: bold; min-width: 70px;}
+.destination { font-weight: bold; min-width: 90px;}
+.minutes-away { font-size: 24px; color: #ff0; margin-left: 10px; min-width: 100px; text-align: right;}
+.update-info {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    font-size: 14px;
+    color: #000;
+    background: #fff;
+    padding: 2px 4px;
+}
+</style>
+</head>
+<body>
+<div class="time-header" id="current-time">00:00</div>
+<div class="station-header">福工大前（平日）</div>
+
+<div class="section section-hakata">
+    <div class="section-title">香椎・博多方面</div>
+    <div id="hakata-trains"></div>
+</div>
+
+<div class="section section-kokura">
+    <div class="section-title">小倉・下関方面</div>
+    <div id="kokura-trains"></div>
+</div>
+
+<div class="update-info">時刻表更新日:2026年2月</div>
+
+<script>
+const SCHEDULE = {
+    hakata: [
+        {time: '05:30', type: 'local', dest: '鳥栖行'},
+        {time: '05:57', type: 'local', dest: '博多行'},
+        {time: '06:02', type: 'rapid', dest: '博多行'},
+        {time: '06:24', type: 'local', dest: '博多行'},
+        {time: '06:43', type: 'local', dest: '荒尾行'},
+        {time: '06:50', type: 'local', dest: '博多行'},
+        {time: '07:04', type: 'local', dest: '南福岡'},
+        {time: '07:13', type: 'local', dest: '二日市'},
+        {time: '07:20', type: 'rapid', dest: '南福岡'},
+        {time: '07:27', type: 'local', dest: '久留米'},
+        {time: '07:32', type: 'rapid', dest: '羽犬塚'},
+        {time: '07:37', type: 'local', dest: '南福岡'},
+        {time: '07:44', type: 'local', dest: '二日市'},
+        {time: '07:50', type: 'local', dest: '博多行'},
+        {time: '07:59', type: 'rapid', dest: '南福岡'},
+        {time: '08:03', type: 'local', dest: '久留米'},
+        {time: '08:13', type: 'local', dest: '南福岡'},
+        {time: '08:17', type: 'rapid', dest: '鳥栖行'},
+        {time: '08:24', type: 'local', dest: '二日市'},
+        {time: '08:36', type: 'local', dest: '鳥栖行'},
+        {time: '08:41', type: 'rapid', dest: '南福岡'},
+        {time: '08:51', type: 'local', dest: '二日市'},
+        {time: '09:05', type: 'section-rapid', dest: '鳥栖'},
+        {time: '09:07', type: 'local', dest: '南福岡'},
+        {time: '09:17', type: 'local', dest: '鳥栖行'},
+        {time: '09:33', type: 'local', dest: '久留米'},
+        {time: '09:43', type: 'section-rapid', dest: '二日市'},
+        {time: '09:56', type: 'local', dest: '南福岡'},
+        {time: '10:07', type: 'rapid', dest: '羽犬塚'},
+        {time: '10:17', type: 'local', dest: '荒木行'},
+        {time: '10:33', type: 'rapid', dest: '羽犬塚'},
+        {time: '10:46', type: 'local', dest: '二日市'},
+        {time: '11:05', type: 'section-rapid', dest: '鳥栖行'},
+        {time: '11:10', type: 'local', dest: '二日市'},
+        {time: '11:28', type: 'local', dest: '久留米'},
+        {time: '11:45', type: 'rapid', dest: '博多行'},
+        {time: '11:51', type: 'local', dest: '二日市'},
+        {time: '12:04', type: 'local', dest: '二日市'},
+        {time: '12:10', type: 'section-rapid', dest: '鳥栖行'},
+        {time: '12:34', type: 'local', dest: '久留米'},
+        {time: '12:43', type: 'rapid', dest: '羽犬塚'},
+        {time: '12:51', type: 'local', dest: '二日市'},
+        {time: '13:09', type: 'section-rapid', dest: '鳥栖行'},
+        {time: '13:19', type: 'local', dest: '二日市'},
+        {time: '13:34', type: 'local', dest: '久留米'},
+        {time: '13:43', type: 'rapid', dest: '羽犬塚'},
+        {time: '13:50', type: 'local', dest: '二日市'},
+        {time: '14:08', type: 'section-rapid', dest: '鳥栖行'},
+        {time: '14:19', type: 'local', dest: '二日市'},
+        {time: '14:34', type: 'local', dest: '久留米'},
+        {time: '14:43', type: 'rapid', dest: '羽犬塚'},
+        {time: '14:50', type: 'local', dest: '二日市'},
+        {time: '15:08', type: 'section-rapid', dest: '鳥栖行'},
+        {time: '15:19', type: 'local', dest: '鳥栖行'},
+        {time: '15:37', type: 'local', dest: '鳥栖行'},
+        {time: '15:45', type: 'rapid', dest: '二日市'},
+        {time: '15:51', type: 'local', dest: '博多行'},
+        {time: '16:08', type: 'section-rapid', dest: '久留米'},
+        {time: '16:19', type: 'local', dest: '二日市'},
+        {time: '16:30', type: 'local', dest: '鳥栖行'},
+        {time: '16:45', type: 'rapid', dest: '羽犬塚'},
+        {time: '16:51', type: 'local', dest: '荒木行'},
+        {time: '17:03', type: 'rapid', dest: '羽犬塚'},
+        {time: '17:05', type: 'local', dest: '鳥栖行'},
+        {time: '17:11', type: 'local', dest: '南福岡'},
+        {time: '17:24', type: 'local', dest: '大牟田'},
+        {time: '17:43', type: 'section-rapid', dest: '久留米'},
+        {time: '17:49', type: 'local', dest: '鳥栖行'},
+        {time: '18:04', type: 'rapid', dest: '大牟田'},
+        {time: '18:10', type: 'local', dest: '鳥栖行'},
+        {time: '18:21', type: 'section-rapid', dest: '羽犬塚'},
+        {time: '18:29', type: 'local', dest: '荒木行'},
+        {time: '18:44', type: 'section-rapid', dest: '久留米'},
+        {time: '18:52', type: 'local', dest: '鳥栖行'},
+        {time: '19:03', type: 'local', dest: '鳥栖行'},
+        {time: '19:08', type: 'rapid', dest: '荒尾行'},
+        {time: '19:20', type: 'section-rapid', dest: '久留米'},
+        {time: '19:29', type: 'local', dest: '久留米'},
+        {time: '19:43', type: 'section-rapid', dest: '荒尾行'},
+        {time: '19:52', type: 'local', dest: '鳥栖行'},
+        {time: '20:03', type: 'rapid', dest: '羽犬塚'},
+        {time: '20:11', type: 'local', dest: '二日市'},
+        {time: '20:27', type: 'section-rapid', dest: '荒木行'},
+        {time: '20:29', type: 'local', dest: '鳥栖行'},
+        {time: '20:46', type: 'local', dest: '早岐行'},
+        {time: '20:57', type: 'rapid', dest: '荒木行'},
+        {time: '20:59', type: 'local', dest: '博多行'},
+        {time: '21:09', type: 'local', dest: '二日市'},
+        {time: '21:26', type: 'local', dest: '羽犬塚'},
+        {time: '21:34', type: 'rapid', dest: '博多行'},
+        {time: '21:40', type: 'local', dest: '江北行'},
+        {time: '22:00', type: 'local', dest: '久留米'},
+        {time: '22:27', type: 'local', dest: '二日市'},
+        {time: '22:33', type: 'section-rapid', dest: '荒尾行'},
+        {time: '22:56', type: 'local', dest: '久留米'},
+        {time: '23:23', type: 'local', dest: '久留米'},
+        {time: '23:58', type: 'local', dest: '南福岡'}
+    ],
+
+        kokura: [
+        {time: '05:20', type: 'local', dest: '門司港'},
+        {time: '05:41', type: 'local', dest: '小倉行'},
+        {time: '06:01', type: 'local', dest: '小倉行'},
+        {time: '06:11', type: 'local', dest: '小倉行'},
+        {time: '06:22', type: 'local', dest: '小倉行'},
+        {time: '06:42', type: 'local', dest: '海老津'},
+        {time: '06:53', type: 'section-rapid', dest: '小倉行'},
+        {time: '07:00', type: 'local', dest: '海老津'},
+        {time: '07:06', type: 'local', dest: '福間行'},
+        {time: '07:17', type: 'section-rapid', dest: '小倉行'},
+        {time: '07:25', type: 'local', dest: '門司港'},
+        {time: '07:32', type: 'local', dest: '門司港'},
+        {time: '07:48', type: 'local', dest: '門司港'},
+        {time: '08:01', type: 'rapid', dest: '小倉行'},
+        {time: '08:03', type: 'local', dest: '小倉行'},
+        {time: '08:15', type: 'local', dest: '福間行'},
+        {time: '08:21', type: 'local', dest: '門司港'},
+        {time: '08:26', type: 'rapid', dest: '門司港'},
+        {time: '08:36', type: 'local', dest: '福間行'},
+        {time: '08:40', type: 'local', dest: '福間行'},
+        {time: '08:51', type: 'section-rapid', dest: '門司港'},
+        {time: '08:52', type: 'local', dest: '門司港'},
+        {time: '09:05', type: 'rapid', dest: '門司港'},
+        {time: '09:10', type: 'local', dest: '折尾行'},
+        {time: '09:22', type: 'local', dest: '門司港'},
+        {time: '09:39', type: 'local', dest: '福間行'},
+        {time: '09:44', type: 'section-rapid', dest: '門司港'},
+        {time: '09:56', type: 'local', dest: '折尾行'},
+        {time: '10:01', type: 'rapid', dest: '小倉行'},
+        {time: '10:20', type: 'local', dest: '福間行'},
+        {time: '10:25', type: 'section-rapid', dest: '門司港'},
+        {time: '10:41', type: 'local', dest: '折尾行'},
+        {time: '10:47', type: 'section-rapid', dest: '門司港'},
+        {time: '10:58', type: 'local', dest: '福間行'},
+        {time: '11:20', type: 'local', dest: '福間行'},
+        {time: '11:25', type: 'section-rapid', dest: '門司港'},
+        {time: '11:43', type: 'local', dest: '折尾行'},
+        {time: '11:49', type: 'section-rapid', dest: '門司港'},
+        {time: '12:00', type: 'local', dest: '福間行'},
+        {time: '12:20', type: 'local', dest: '福間行'},
+        {time: '12:26', type: 'section-rapid', dest: '門司港'},
+        {time: '12:41', type: 'local', dest: '折尾行'},
+        {time: '12:47', type: 'section-rapid', dest: '小倉行'},
+        {time: '13:01', type: 'local', dest: '福間行'},
+        {time: '13:20', type: 'local', dest: '福間行'},
+        {time: '13:25', type: 'section-rapid', dest: '門司港'},
+        {time: '13:41', type: 'local', dest: '折尾行'},
+        {time: '13:48', type: 'section-rapid', dest: '門司港'},
+        {time: '14:00', type: 'local', dest: '福間行'},
+        {time: '14:20', type: 'local', dest: '福間行'},
+        {time: '14:26', type: 'section-rapid', dest: '門司港'},
+        {time: '14:42', type: 'local', dest: '折尾行'},
+        {time: '14:48', type: 'section-rapid', dest: '門司港'},
+        {time: '15:00', type: 'local', dest: '福間行'},
+        {time: '15:20', type: 'local', dest: '福間行'},
+        {time: '15:25', type: 'section-rapid', dest: '門司港'},
+        {time: '15:42', type: 'local', dest: '折尾行'},
+        {time: '15:48', type: 'section-rapid', dest: '門司港'},
+        {time: '15:58', type: 'local', dest: '福間行'},
+        {time: '16:20', type: 'local', dest: '福間行'},
+        {time: '16:26', type: 'section-rapid', dest: '門司港'},
+        {time: '16:46', type: 'section-rapid', dest: '小倉行'},
+        {time: '16:48', type: 'local', dest: '海老津'},
+        {time: '17:11', type: 'rapid', dest: '小倉行'},
+        {time: '17:13', type: 'local', dest: '福間行'},
+        {time: '17:28', type: 'section-rapid', dest: '門司港'},
+        {time: '17:32', type: 'local', dest: '福間行'},
+        {time: '17:52', type: 'section-rapid', dest: '門司港'},
+        {time: '17:55', type: 'local', dest: '海老津'},
+        {time: '18:05', type: 'rapid', dest: '小倉行'},
+        {time: '18:10', type: 'local', dest: '福間行'},
+        {time: '18:20', type: 'local', dest: '門司港'},
+        {time: '18:32', type: 'local', dest: '福間行'},
+        {time: '18:44', type: 'section-rapid', dest: '門司港'},
+        {time: '18:50', type: 'local', dest: '海老津'},
+        {time: '19:04', type: 'rapid', dest: '門司港'},
+        {time: '19:09', type: 'local', dest: '福間行'},
+        {time: '19:20', type: 'local', dest: '門司港'},
+        {time: '19:32', type: 'local', dest: '福間行'},
+        {time: '19:44', type: 'section-rapid', dest: '小倉行'},
+        {time: '19:50', type: 'local', dest: '海老津'},
+        {time: '20:06', type: 'rapid', dest: '門司港'},
+        {time: '20:10', type: 'local', dest: '福間行'},
+        {time: '20:20', type: 'local', dest: '門司港'},
+        {time: '20:38', type: 'local', dest: '福間行'},
+        {time: '20:45', type: 'section-rapid', dest: '小倉行'},
+        {time: '21:05', type: 'rapid', dest: '小倉行'},
+        {time: '21:07', type: 'local', dest: '小倉行'},
+        {time: '21:32', type: 'local', dest: '門司港'},
+        {time: '21:53', type: 'rapid', dest: '門司港'},
+        {time: '21:55', type: 'local', dest: '小倉行'},
+        {time: '22:10', type: 'local', dest: '門司港'},
+        {time: '22:29', type: 'rapid', dest: '門司港'},
+        {time: '22:48', type: 'local', dest: '門司港'},
+        {time: '23:02', type: 'local', dest: '赤間行'},
+        {time: '23:21', type: 'local', dest: '門司港'},
+        {time: '23:48', type: 'local', dest: '折尾行'},
+        {time: '00:21', type: 'local', dest: '福間行'}
+    ]
+};
+
+// 現在時刻から3本先を取得（翌日0時またぎ対応）
+function getNextTrains(trains, now) {
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const mapped = trains.map(train => {
+        const [h,m] = train.time.split(':').map(Number);
+        let tMin = h*60 + m;
+        if(tMin < nowMin) tMin += 24*60;
+        return {...train, tMin};
+    });
+    return mapped.sort((a,b)=>a.tMin-b.tMin).slice(0,3);
+}
+
+// 現在から何分後か
+function minutesUntil(timeStr, now) {
+    const [h,m] = timeStr.split(':').map(Number);
+    let mins = (h*60+m) - (now.getHours()*60 + now.getMinutes());
+    if(mins<0) mins += 24*60;
+    return mins;
+}
+
+// 表示更新
+function updateDisplay() {
+    const now = new Date();
+    document.getElementById('current-time').textContent =
+        now.toLocaleTimeString('ja-JP',{hour12:false,hour:'2-digit',minute:'2-digit'});
+
+    ['hakata','kokura'].forEach(section=>{
+        const container = document.getElementById(section+'-trains');
+        container.innerHTML = '';
+        getNextTrains(SCHEDULE[section], now).forEach(train=>{
+            const div = document.createElement('div');
+            div.className = 'train '+train.type;
+            div.innerHTML = `
+                <span class="train-type">${train.type==='rapid'?'快速':train.type==='section-rapid'?'区間':'普通'}</span>
+                <span class="time">${train.time}</span>
+                <span class="destination">${train.dest}</span>
+                <span class="minutes-away">${minutesUntil(train.time, now)}分後</span>
+            `;
+            container.appendChild(div);
+        });
+    });
+}
+
+// 初回表示 & 1秒ごと更新
+updateDisplay();
+setInterval(updateDisplay,1000);
+</script>
+</body>
+</html>
